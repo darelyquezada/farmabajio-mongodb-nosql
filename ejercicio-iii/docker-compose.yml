@@ -1,0 +1,50 @@
+services:
+  replica-primario:
+    image: mongo:8
+    container_name: farmabajio-replica-primario
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    ports:
+      - "27017:27017"
+    volumes:
+      - farmabajio_replica_primario_data:/data/db
+    healthcheck:
+      test:
+        ["CMD", "mongosh", "--quiet", "--eval", "db.runCommand({ ping: 1 }).ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  replica-secundario-1:
+    image: mongo:8
+    container_name: farmabajio-replica-secundario-1
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    ports:
+      - "27018:27017"
+    volumes:
+      - farmabajio_replica_secundario_1_data:/data/db
+    healthcheck:
+      test:
+        ["CMD", "mongosh", "--quiet", "--eval", "db.runCommand({ ping: 1 }).ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  replica-secundario-2:
+    image: mongo:8
+    container_name: farmabajio-replica-secundario-2
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    ports:
+      - "27019:27017"
+    volumes:
+      - farmabajio_replica_secundario_2_data:/data/db
+    healthcheck:
+      test:
+        ["CMD", "mongosh", "--quiet", "--eval", "db.runCommand({ ping: 1 }).ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  farmabajio_replica_primario_data:
+  farmabajio_replica_secundario_1_data:
+  farmabajio_replica_secundario_2_data:

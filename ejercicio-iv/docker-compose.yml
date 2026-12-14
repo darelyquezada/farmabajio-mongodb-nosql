@@ -1,0 +1,137 @@
+services:
+  config-server:
+    image: mongo:8
+    container_name: farmabajio-config-server
+    command:
+      [
+        "mongod",
+        "--configsvr",
+        "--replSet",
+        "configReplSet",
+        "--bind_ip_all",
+        "--port",
+        "27019",
+      ]
+    ports:
+      - "27019:27019"
+    volumes:
+      - farmabajio_config_data:/data/configdb
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "mongosh",
+          "--port",
+          "27019",
+          "--quiet",
+          "--eval",
+          "db.runCommand({ ping: 1 }).ok",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  shard-1:
+    image: mongo:8
+    container_name: farmabajio-shard-1
+    command:
+      [
+        "mongod",
+        "--shardsvr",
+        "--replSet",
+        "shard1ReplSet",
+        "--bind_ip_all",
+        "--port",
+        "27018",
+      ]
+    ports:
+      - "27018:27018"
+    volumes:
+      - farmabajio_shard1_data:/data/db
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "mongosh",
+          "--port",
+          "27018",
+          "--quiet",
+          "--eval",
+          "db.runCommand({ ping: 1 }).ok",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  shard-2:
+    image: mongo:8
+    container_name: farmabajio-shard-2
+    command:
+      [
+        "mongod",
+        "--shardsvr",
+        "--replSet",
+        "shard2ReplSet",
+        "--bind_ip_all",
+        "--port",
+        "27020",
+      ]
+    ports:
+      - "27020:27020"
+    volumes:
+      - farmabajio_shard2_data:/data/db
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "mongosh",
+          "--port",
+          "27020",
+          "--quiet",
+          "--eval",
+          "db.runCommand({ ping: 1 }).ok",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  mongos:
+    image: mongo:8
+    container_name: farmabajio-mongos
+    depends_on:
+      config-server:
+        condition: service_healthy
+      shard-1:
+        condition: service_healthy
+      shard-2:
+        condition: service_healthy
+    command:
+      [
+        "mongos",
+        "--configdb",
+        "configReplSet/config-server:27019",
+        "--bind_ip_all",
+        "--port",
+        "27017",
+      ]
+    ports:
+      - "27017:27017"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "mongosh",
+          "--port",
+          "27017",
+          "--quiet",
+          "--eval",
+          "db.runCommand({ ping: 1 }).ok",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  farmabajio_config_data:
+  farmabajio_shard1_data:
+  farmabajio_shard2_data:
